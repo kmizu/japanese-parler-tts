@@ -1,0 +1,36 @@
+[project]
+name = "japanese-parler-tts"
+version = "0.1.0"
+description = "Japanese Parler-TTS (2121-8/japanese-parler-tts) with a Gradio Web UI"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "torch>=2.1",
+    "torchaudio>=2.1",
+    "parler-tts",
+    "soundfile",
+    "rubyinserter",
+    "gradio>=4.44",
+    # descript-audiotools pins protobuf<5; newer sentencepiece needs protobuf>=5.26
+    "sentencepiece<0.2.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+parler-tts = { git = "https://github.com/huggingface/parler-tts.git" }
+rubyinserter = { git = "https://github.com/getuka/RubyInserter.git" }
+torch = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+torchaudio = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
