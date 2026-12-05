@@ -12,11 +12,14 @@ Dependencies are managed with uv via `pyproject.toml` (torch from the CUDA 12.4 
 
 ```bash
 uv sync
-uv run app.py        # Gradio Web UI on http://127.0.0.1:7860
+uv run app.py        # Gradio Web UI on http://127.0.0.1:7860 (--inbrowser to auto-open)
+start.bat            # Windows one-click: finds or auto-installs uv, uv sync, launches UI in browser
 uv run tts.py        # CLI one-shot (see `uv run tts.py -h`)
 ```
 
 ## Notes
+
+- `start.bat` must keep CRLF line endings (`.gitattributes`: `*.bat eol=crlf`); it is UTF-8 with `chcp 65001`.
 
 - Generated audio from the Web UI is saved to `outputs/` (WAV or MP3, via soundfile/libsndfile).
 - `sentencepiece` is pinned `<0.2.1` because `descript-audiotools` caps protobuf below 5.

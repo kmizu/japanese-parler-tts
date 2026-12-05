@@ -148,13 +148,16 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--share", action="store_true")
+    parser.add_argument("--inbrowser", action="store_true", help="起動後にブラウザを自動で開く")
     parser.add_argument("--preload", action="store_true", help="起動時にデフォルトモデルを読み込む")
     args = parser.parse_args()
 
     if args.preload:
         load_model(MODELS[list(MODELS)[0]])
 
-    build_ui().queue().launch(server_name=args.host, server_port=args.port, share=args.share)
+    build_ui().queue().launch(
+        server_name=args.host, server_port=args.port, share=args.share, inbrowser=args.inbrowser
+    )
 
 
 if __name__ == "__main__":
