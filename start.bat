@@ -20,6 +20,10 @@ if errorlevel 1 (
     )
 )
 
+rem --- システムの Python（python.org 版など署名済み）を uv 管理版より優先する。 ---
+rem     Smart App Control 等で uv 管理の Python がブロックされる環境向け。無ければ uv 管理版を使う。
+if not defined UV_PYTHON_PREFERENCE set "UV_PYTHON_PREFERENCE=system"
+
 rem --- 依存パッケージを揃える（初回は数分かかる） ---
 echo 依存パッケージを確認しています...
 call "%UV%" sync
