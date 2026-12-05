@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import random
 import re
+import sys
 import tempfile
 from datetime import datetime
 from functools import lru_cache
@@ -17,6 +18,34 @@ import torch
 from parler_tts import ParlerTTSForConditionalGeneration
 from rubyinserter import add_ruby
 from transformers import AutoTokenizer
+
+
+def _silence_proactor_connection_reset() -> None:
+    """Windows の asyncio で、ブラウザ側が接続を閉じたときに出る無害な
+    ConnectionResetError (WinError 10054) のトレースバックを抑止する。"""
+    if sys.platform != "win32":
+        return
+    from asyncio.proactor_events import _ProactorBasePipeTransport
+
+    original = _ProactorBasePipeTransport._call_connection_lost
+
+    def _call_connection_lost(self, exc):
+        try:
+            original(self, exc)
+        except ConnectionResetError:
+            # 元の処理は sock.shutdown() で例外になると後片付けを飛ばすので、ここで済ませる
+            if self._sock is not None:
+                self._sock.close()
+                self._sock = None
+            if self._server is not None:
+                self._server._detach()
+                self._server = None
+            self._called_connection_lost = True
+
+    _ProactorBasePipeTransport._call_connection_lost = _call_connection_lost
+
+
+_silence_proactor_connection_reset()
 
 MODELS = {
     "mini (軽量・高速)": "2121-8/japanese-parler-tts-mini-bate",
