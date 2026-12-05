@@ -3,8 +3,12 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
 
-rem --- uv を探す（PATH → 既定のインストール先） ---
+rem --- uv を探す（同梱版 → PATH → 既定のインストール先） ---
 set "UV=uv"
+if exist "%~dp0uv.exe" (
+    set "UV=%~dp0uv.exe"
+    goto :uv_found
+)
 where uv >nul 2>nul
 if errorlevel 1 (
     if exist "%USERPROFILE%\.local\bin\uv.exe" (
@@ -19,6 +23,8 @@ if errorlevel 1 (
         set "UV=%USERPROFILE%\.local\bin\uv.exe"
     )
 )
+
+:uv_found
 
 rem --- システムの Python（python.org 版など署名済み）を uv 管理版より優先する。 ---
 rem     Smart App Control 等で uv 管理の Python がブロックされる環境向け。無ければ uv 管理版を使う。

@@ -13,7 +13,20 @@
 - Python 3.10〜3.12
 - [uv](https://docs.astral.sh/uv/getting-started/installation/)
 - NVIDIA GPU（推奨。CUDA 12.4 版の PyTorch が入る。GPU がなければ CPU で動くが遅い）
-- Git（依存パッケージの一部を GitHub から取得するため）
+
+## 配布パッケージで使う（Git・Python の準備不要）
+
+[Releases](https://github.com/kmizu/japanese-parler-tts/releases) から自分の OS 用のファイルを取ってくる。
+
+| OS | ファイル | 使い方 |
+| --- | --- | --- |
+| Windows (x64) | `JapaneseParlerTTS-Setup-<版>.exe` | インストールして、スタートメニューの「Japanese Parler-TTS」を起動する |
+| macOS (Apple Silicon, macOS 14 以降) | `JapaneseParlerTTS-<版>-macos-arm64.dmg` | 開いて `Japanese Parler-TTS.app` を「アプリケーション」に入れ、起動する |
+
+- どちらも中身はアプリ本体と [uv](https://docs.astral.sh/uv/) だけの小さなパッケージ。初回起動時に PyTorch などを数 GB ダウンロードするので、数分かかる。2 回目からはすぐ起動する。
+- 署名していないので、初回は警告が出る。Windows は SmartScreen の「詳細情報」→「実行」、macOS は右クリック →「開く」で起動する。Windows の Smart App Control がオンの PC では、Python の拡張モジュールがブロックされて動かない。
+- 保存した音声の場所: Windows はインストール先（既定は `%LOCALAPPDATA%\Programs\JapaneseParlerTTS\outputs`）、macOS は `~/Library/Application Support/Japanese Parler-TTS/outputs`。
+- macOS には CUDA がないので、CPU で生成する（Windows の NVIDIA GPU より遅い）。
 
 ## セットアップ
 
@@ -77,6 +90,20 @@ uv run tts.py "今日はいい天気ですね。" -o hello.mp3 --model large --s
 | `-o`, `--output` | 出力ファイル。拡張子で WAV / MP3 が決まる |
 | `-s`, `--seed` | シード。同じ値なら同じ声になる |
 | `--no-ruby` | ルビ挿入をしない |
+
+## 配布パッケージをビルドする
+
+`.github/workflows/build.yml` が、Windows のインストーラー（Inno Setup）と macOS の `.dmg` を作る。
+
+- `v0.1.0` のようなタグを push すると、両方をビルドして GitHub Release に添付する
+- PR や手動実行（Actions タブの「Run workflow」）では、ビルド結果を Artifacts としてアップロードするだけ
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+パッケージの中身は `packaging/` にある（`windows/installer.iss`、`macos/build_dmg.sh` など）。
 
 ## トラブルシューティング
 

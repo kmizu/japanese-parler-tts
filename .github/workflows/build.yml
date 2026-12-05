@@ -1,0 +1,125 @@
+name: Build launcher packages
+
+# Builds small launcher packages (Windows installer .exe, macOS .dmg).
+# They bundle the app sources and uv; PyTorch etc. are downloaded on first launch.
+#
+# - push a tag like v0.1.0  -> build both and publish a GitHub Release
+# - pull request / manual   -> build both and upload them as workflow artifacts
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "app.py"
+      - "tts.py"
+      - "start.bat"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "packaging/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.13"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Download uv
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          $url = "https://github.com/astral-sh/uv/releases/download/$env:UV_VERSION/uv-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest $url -OutFile build/uv.zip
+          Expand-Archive build/uv.zip -DestinationPath build/uv -Force
+          Copy-Item build/uv/uv.exe build/uv.exe
+          ./build/uv.exe --version
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" "/DUvExe=$PWD\build\uv.exe" packaging\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/*.exe
+          if-no-files-found: error
+
+  macos:
+    # Apple Silicon runner; PyTorch only ships arm64 wheels for macOS.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Download uv
+        run: |
+          mkdir -p build
+          curl -fsSL "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-aarch64-apple-darwin.tar.gz" -o build/uv.tar.gz
+          tar -xzf build/uv.tar.gz -C build
+          cp build/uv-aarch64-apple-darwin/uv build/uv
+          ./build/uv --version
+
+      - name: Build .app and .dmg
+        run: bash packaging/macos/build_dmg.sh "${{ steps.ver.outputs.version }}" build/uv
+
+      - name: Smoke-test the bundle
+        run: |
+          app="build/macos/dmgroot/Japanese Parler-TTS.app"
+          plutil -lint "$app/Contents/Info.plist"
+          bash -n "$app/Contents/Resources/start.command"
+          "$app/Contents/Resources/uv" --version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

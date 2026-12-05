@@ -1,0 +1,5 @@
+#!/bin/bash
+# CFBundleExecutable of the .app: open start.command in Terminal so first-run
+# progress and server logs are visible.
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+exec open -a Terminal "$RES/start.command"
