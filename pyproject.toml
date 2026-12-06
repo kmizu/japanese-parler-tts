@@ -18,10 +18,15 @@ dependencies = [
 
 [tool.uv]
 package = false
+# GitHub archive tarballs instead of git URLs, so `uv sync` works without Git installed
+# (the launcher packages run it on end-user machines). Pinned to the commits previously locked.
+override-dependencies = [
+    "descript-audiotools @ https://github.com/descriptinc/audiotools/archive/348ebf2034ce24e2a91a553e3171cb00c0c71678.tar.gz",
+]
 
 [tool.uv.sources]
-parler-tts = { git = "https://github.com/huggingface/parler-tts.git" }
-rubyinserter = { git = "https://github.com/getuka/RubyInserter.git" }
+parler-tts = { url = "https://github.com/huggingface/parler-tts/archive/d108732cd57788ec86bc857d99a6cabd66663d68.tar.gz" }
+rubyinserter = { url = "https://github.com/getuka/RubyInserter/archive/0b0420b3f9828bbcd2475b2a1df2019fd17febf9.tar.gz" }
 torch = [
     { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
 ]

@@ -14,3 +14,7 @@ venv/
 outputs/
 *.wav
 *.mp3
+
+# Packaging build output
+build/
+dist/
